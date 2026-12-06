@@ -10,7 +10,7 @@ const errors=[],external=[];
 context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
 context.on('request',r=>{if(!r.url().startsWith(new URL(base).origin))external.push(r.url());});
 const page=await context.newPage();
-const go=async n=>{await page.locator(`.step-nav a[href="#step${n}"]`).click();assert.equal(await page.locator('#builder > .card:visible').count(),1);assert.equal(await page.locator('.step-nav [aria-current=step]').getAttribute('href'),'#step'+n);};
+const go=async n=>{await page.locator(`.step-nav a[href="#step${Math.min(n,5)}"]`).click();if(n===5&&!await page.locator("#advanced-behavior").evaluate(e=>e.open))await page.locator("#advanced-behavior > summary").click();assert.equal(await page.locator('#builder > .card:visible').count(),1);assert.equal(await page.locator('.step-nav [aria-current=step]').getAttribute('href'),'#step'+Math.min(n,5));};
 const equip=(group,id)=>page.locator(`#equipped-${group} .equipment-item[data-device-id="${id}"]`);
 const pick=id=>page.locator(`.device-pick[data-device-id="${id}"]`);
 const selectPin=async value=>page.locator('.device-item:visible .connection-fields select').selectOption(value);
@@ -18,7 +18,7 @@ const loadImages=async()=>page.evaluate(async()=>{for(const i of document.images
 await mkdir('work',{recursive:true});
 try{
  await page.goto(base);
- for(let n=1;n<=6;n++)await go(n);
+ for(let n=1;n<=5;n++)await go(n);
  await go(1);await page.locator('#purpose').fill('植物が乾いたら水をあげる');
  assert.equal(await page.locator('#purpose-summary').textContent(),'植物が乾いたら水をあげる');
  await go(2);assert.equal(await page.locator('#actuator-catalog').isVisible(),false);
@@ -65,7 +65,7 @@ try{
  await go(3);await page.locator('[name=ai-mode][value=image]').check();assert.equal(await page.locator('#classes').inputValue(),classes);
  // Final validation links must open the hidden editor, not focus invisible controls.
  await equip('actuators','pump').getByRole('button',{name:/編集/}).click();await selectPin('');
- await go(6);await page.locator('#generate').click();await page.locator('#validation .issues:not(.warning) a').first().click();
+ await go(6);await page.locator('#generate').click();await page.locator('#validation .issues.warning a').filter({hasText:/ポンプ.*未確認/}).first().click();
  assert.equal(await page.locator('#step4').isVisible(),true);assert.equal(await page.locator('.device-item:visible').count(),1);
  await selectPin('P2');
  // An unverified device can be configured, but its B2S warning must remain.

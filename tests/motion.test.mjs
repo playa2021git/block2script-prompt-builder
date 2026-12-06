@@ -8,7 +8,7 @@ const browser=await type.launch({headless:true,...(engine==='chromium'?{executab
 const errors=[],external=[];
 const context=await browser.newContext({viewport:{width:1366,height:900},...(engine==='chromium'?{permissions:['clipboard-read','clipboard-write']}: {})});
 context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));context.on('request',r=>{if(!r.url().startsWith(new URL(base).origin))external.push(r.url());});
-const page=await context.newPage(),go=n=>page.locator(`.step-nav a[href="#step${n}"]`).click();
+const page=await context.newPage(),go=n=>page.locator(`.step-nav a[href="#step${Math.min(n,5)}"]`).click();
 try{
  await page.goto(base);await page.waitForTimeout(350);
  // Typing hint is visual only; native values and placeholder remain untouched.
@@ -60,7 +60,7 @@ try{
  await page.locator('#motion-toggle').click();assert.equal(await page.locator('.motion-confetti').count(),0);
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied');}}}));await page.locator('#copy').click();await page.waitForFunction(()=>document.querySelector('#motion-toast').textContent.includes('できなかった'));assert.equal(await page.locator('.motion-confetti').count(),0);assert.equal(await page.locator('#prompt').evaluate(e=>e.selectionEnd-e.selectionStart),state.prompt.length);
  // Keyboard can traverse every step, input remains usable under CPU throttle.
- await go(1);await page.locator('#purpose').focus();await page.keyboard.insertText('キーボードで編集');for(let i=2;i<=6;i++){await page.locator('#next-step').focus();await page.keyboard.press('Enter');assert.equal(await page.locator(`#step${i}`).isVisible(),true);}
+ await go(1);await page.locator('#purpose').focus();await page.keyboard.insertText('キーボードで編集');for(let i=2;i<=5;i++){await page.locator('#next-step').focus();await page.keyboard.press('Enter');assert.equal(await page.locator(`#step${i}`).isVisible(),true);}
  if(engine==='chromium'){const cdp=await context.newCDPSession(page);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});await go(1);const start=Date.now();await page.locator('#purpose').fill('4倍負荷でも編集できる');assert.equal(await page.locator('#purpose-summary').textContent(),'4倍負荷でも編集できる');assert.ok(Date.now()-start<1500);await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});}
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(`PASS (${engine}): visual-only hints, completion, ten additions, motion preferences, reset/Escape, responsive layout, disclosure, snapshots, clipboard success/failure, cleanup, keyboard, no external requests.`);
 }finally{await browser.close();}

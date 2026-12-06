@@ -50,7 +50,6 @@ export function validate(s){
  const add=(list,message,target,kind='input',relatedTargets=[])=>list.push({message,target,kind,relatedTargets});
  if(s.promptMode!==undefined&&(typeof s.promptMode!=='string'||!Object.hasOwn(PROMPT_MODES,s.promptMode)))add(errors,'生成モードを選び直してください。','prompt-mode');
  if(!s.purpose.trim())add(errors,'① 何を作りたいかを書こう。','purpose');
- if(!s.behavior.trim())add(errors,'⑤ どんなときに、何をするかを書こう。','behavior');
  for(const [key,group]of [['sensors','S'],['actuators','A']])for(const [index,item]of s[key].entries()){
   const d=findDevice(item.deviceId),target='item-'+item.id;
   if(!d||d.group!==group){add(errors,'装置の種類を選び直してください。',target);continue;}
@@ -59,7 +58,7 @@ export function validate(s){
   if(d.builtIn&&s[key].filter(i=>i.deviceId===d.id).length>1)add(warnings,`${name}：同じ内蔵装置が重複登録されています。不要な登録を外して整理してください。`,target,'duplicate');
   const localPins=new Set();
   for(const f of d.fields){const value=f.kind==='fixed'?f.value:item.connections[f.key]??'';
-   if(f.required&&!value.trim()){add(errors,`${name}の「${f.label}」を選ぶ・入力しよう。`,target);continue;}
+   if(f.required&&!value.trim()){add(warnings,`${name}の「${f.label}」は未確認です。実機の接続を確認してください。`,target,'missing-connection');continue;}
    if(f.kind==='pin'&&value&&!f.allowed.includes(value))add(errors,`${name}の「${f.label}」に使えない端子が指定されています。`,target);
    if(f.kind==='choice'&&value&&!f.options.includes(value))add(errors,`${name}の準備状況を選び直してください。`,target);
    if(f.kind==='address'&&value&&!/^0x[0-7][0-9a-f]$/i.test(value))add(errors,`${name}のI2Cアドレスは0xで始まる2桁の16進数で入力してください。`,target);
@@ -73,7 +72,8 @@ export function validate(s){
  if(!Object.hasOwn(AI_MODES,s.ai.mode))add(errors,'③ AIの種類を選び直そう。','ai-mode');
  if(['image','sound','pose'].includes(s.ai.mode)){
   const classes=s.ai.classes.split(/\r?\n/);
-  if(classes.some(c=>!c.trim()))add(errors,'③ Class名は1行に1つ。空の行にも名前を入れるか、その行を消そう。','classes');
+  if(!s.ai.classes.trim())add(warnings,'③ Class名は未入力です。実際の学習済みClass名を確認してください。','classes','missing-classes');
+  else if(classes.some(c=>!c.trim()))add(errors,'③ Class名は1行に1つ。空の行にも名前を入れるか、その行を消そう。','classes');
   if(new Set(classes).size!==classes.length)add(errors,'③ 同じClass名が重複しています。','classes');
   if(s.ai.url){try{const u=new URL(s.ai.url);if(u.protocol!=='https:'||u.hostname!=='teachablemachine.withgoogle.com'||!/^\/models\/[^/]+\/?$/.test(u.pathname)||u.search||u.hash)throw Error();}catch{add(errors,'③ モデルURLはTeachable Machineの共有URL（https://teachablemachine.withgoogle.com/models/…/）を入力しよう。','model-url');}}
   if(!s.ai.url)add(warnings,'モデルURLは未入力です。画像・音の分類・ポーズ認識などで必要なら、実際の共有URLを確認してください。','model-url','missing-model');
@@ -94,9 +94,9 @@ export function generatePrompt(s){
    if(item.note)out.push('  メモ：'+item.note);
   });
  }
- if(['image','sound','pose'].includes(s.ai.mode))out.push('','【Teachable Machine】',`種類：${AI_MODES[s.ai.mode].name}`,'Class名（JSONの各文字列を大小文字・前後の空白も含めて正確に使用）：',JSON.stringify(s.ai.classes.split(/\r?\n/)),`モデルURL：${s.ai.url||'未入力。認識の実行に必要なら、実際の共有URLだけを確認してください。架空のURLで実行可能とはしないでください。'}`);
+ if(['image','sound','pose'].includes(s.ai.mode))out.push('','【Teachable Machine】',`種類：${AI_MODES[s.ai.mode].name}`,'Class名（JSONの各文字列を大小文字・前後の空白も含めて正確に使用）：',s.ai.classes.trim()?JSON.stringify(s.ai.classes.split(/\r?\n/)):'未入力。実際の学習済みClass名を確認し、架空の名前は使わないでください。',`モデルURL：${s.ai.url||'未入力。認識の実行に必要なら、実際の共有URLだけを確認してください。架空のURLで実行可能とはしないでください。'}`);
   if(s.ai.mode==='speech')out.push('','【音声認識：Speech2Scratch】','目的：話した単語や言葉を文字データへ変換し、その文字列をプログラムで利用します。Teachable Machineの音の分類とは別機能です。','Speech2Scratch拡張で現在読み込み済みの命令だけを使用してください。存在しない認識命令や通常JavaScriptの音声認識APIを創作しないでください。','Class名・TMモデルURLは不要です。単語帳の検索などは、認識した文字列を照合するための単語とページ番号の対応データが別途必要です。','マイクの許可・対応ブラウザ・ネットワーク等で音声文字変換に失敗することがあります。使える命令・対応環境を確認し、認識できない場合の処理も考えてください。');
- out.push('','【動作条件】',s.behavior);
+ out.push('','【動作条件】',s.behavior.trim()?s.behavior:'未指定。作品の目的と選択された装置から、実現できる開始条件・動作・停止条件・再動作条件を提案してください。未確認の配線や安全上重要な条件は仮定せず、確認が済むまで実機を動かさないでください。');
  const notices=result.warnings.filter(w=>w.kind!=='wiring'&&w.kind!=='missing-model');
  if(notices.length)out.push('','【個別の確認事項】',...notices.map(w=>'・'+w.message));
  if(result.warnings.some(w=>w.kind==='wiring'))out.push('外付け装置の配線・電源・実機動作は先生と確認してください。MakeCode対応だけでB2S対応と判断しないでください。');

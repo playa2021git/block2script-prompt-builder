@@ -1,6 +1,6 @@
-import {initMotion} from './motion.js?v=selection-fix-1';
-import {DEVICES,AI_MODES,findDevice} from './data/devices.js?v=speech-guide-1';
-import {STORAGE_KEY,emptyState,sampleState,wateringSampleState,restoreState,makeItem,validate,generatePrompt,inputSignature,composeBehaviorGuide} from './core.js?v=speech-guide-1';
+import {initMotion} from './motion.js?v=easy-flow-1';
+import {DEVICES,AI_MODES,findDevice} from './data/devices.js?v=easy-flow-1';
+import {STORAGE_KEY,emptyState,sampleState,wateringSampleState,restoreState,makeItem,validate,generatePrompt,inputSignature,composeBehaviorGuide} from './core.js?v=easy-flow-1';
 const imagePath=id=>`./assets/devices/${id}.svg`;
 const $=id=>document.getElementById(id);
 let state=emptyState(),saveTimer,storageAvailable=true;
@@ -75,12 +75,12 @@ function addDevice(deviceId,key,group,focus=true){
 function renderList(key,group){const list=$(key==='sensors'?'sensor-list':'actuator-list');renderCatalog(key,group);list.replaceChildren();$(key==='sensors'?'sensor-count':'actuator-count').textContent=state[key].length+'個';if(!state[key].some(i=>i.id===editing[key]))editing[key]=state[key][0]?.id??null;
  list.hidden=!editing[key];
  state[key].forEach((item,index)=>{const d=findDevice(item.deviceId);const article=el('article','device-item');article.id='item-'+item.id;article.tabIndex=-1;article.hidden=item.id!==editing[key];const top=el('div','device-top');const name=el('div','device-name');name.append(el('span','device-tag',group+(index+1)),document.createTextNode(d.name));const close=el('button','close-editor','閉じる');close.type='button';close.addEventListener('click',()=>{list.hidden=true;document.querySelector(`button.device-pick[data-device-id="${d.id}"]`).focus();});const remove=el('button','remove','削除');remove.type='button';remove.setAttribute('aria-label',`${group}${index+1} ${d.name}を削除`);remove.addEventListener('click',()=>{motion.removing(document.querySelector(`.equipment-item[data-item-id="${item.id}"]`));state[key]=state[key].filter(i=>i.id!==item.id);renderList(key,group);changed();document.querySelector(`#${group==='S'?'sensor':'actuator'}-catalog button[data-device-id="${d.id}"]`).focus();});top.append(deviceImage(d,'selected-thumbnail'),name,close,remove);article.append(top,el('p','device-description',d.description),el('span',d.status==='source'?'badge':'badge warning',d.builtIn?'内蔵・外付け端子なし':d.status==='unverified'?'B2S対応は要確認':'配線・電源を確認'));
- if(d.fields.length){const fields=el('div','connection-fields');for(const f of d.fields){const wrap=el('div'),id=`${item.id}-${f.key}`,label=el('label',null,f.label+(f.required?' *':''));label.htmlFor=id;let input;
+ if(d.fields.length){const fields=el('div','connection-fields');for(const f of d.fields){const wrap=el('div'),id=`${item.id}-${f.key}`,label=el('label',null,f.label+(f.required?'（分かれば）':''));label.htmlFor=id;let input;
   if(f.kind==='pin'||f.kind==='choice'){input=el('select');const blank=el('option',null,'選んでください');blank.value='';input.append(blank);for(const value of f.allowed??f.options){const option=el('option',null,value);option.value=value;input.append(option);}}
   else{input=el('input');input.type='text';input.placeholder=f.placeholder??(f.kind==='address'?'例：0x26':'');input.spellcheck=false;}
   input.id=id;input.value=f.kind==='fixed'?f.value:item.connections[f.key]??'';
   if(f.kind==='fixed'){input.readOnly=true;input.setAttribute('aria-label',f.label+'：micro:bit標準I2Cの'+f.value);}
-  else{if(f.required)input.required=true;input.addEventListener('input',()=>{item.connections[f.key]=input.value;changed();});}
+  else{input.addEventListener('input',()=>{item.connections[f.key]=input.value;changed();});}
   wrap.append(label,input);fields.append(wrap);
  }article.append(fields);}
  if(d.id==='speaker')article.append(el('p','device-note','図は音を出す働きのイメージです。接続はmicro:bit V2内蔵スピーカーを使います（外付け端子なし）。'));
@@ -107,7 +107,7 @@ function renderBehaviorGuide(){
  warn.hidden=!notes.length;
  warn.textContent=notes.join(' ');
 }
-function render(){for(const radio of document.querySelectorAll('[name=prompt-mode]'))radio.checked=radio.value===state.promptMode;fillChoices('sensor-choice','S');fillChoices('actuator-choice','A');$('purpose').value=state.purpose;$('behavior').value=state.behavior;for(const key of guideKeys)$('guide-'+key).value=state.behaviorGuide?.[key]??'';renderBehaviorGuide();$('behavior-guide-status').textContent='';$('classes').value=state.ai.classes;$('model-url').value=state.ai.url;$('prompt').value=state.prompt;renderList('sensors','S');renderList('actuators','A');renderAI();updateResult();renderEquipment();renderReadiness();motion.sync(state,activeStep);}
+function render(){$('advanced-behavior').open=state.promptMode==='precise'||!!state.behavior.trim()||guideKeys.some(k=>state.behaviorGuide?.[k]?.trim());for(const radio of document.querySelectorAll('[name=prompt-mode]'))radio.checked=radio.value===state.promptMode;fillChoices('sensor-choice','S');fillChoices('actuator-choice','A');$('purpose').value=state.purpose;$('behavior').value=state.behavior;for(const key of guideKeys)$('guide-'+key).value=state.behaviorGuide?.[key]??'';renderBehaviorGuide();$('behavior-guide-status').textContent='';$('classes').value=state.ai.classes;$('model-url').value=state.ai.url;$('prompt').value=state.prompt;renderList('sensors','S');renderList('actuators','A');renderAI();updateResult();renderEquipment();renderReadiness();motion.sync(state,activeStep);}
 for(const [id,key]of [['purpose','purpose'],['behavior','behavior']])$(id).addEventListener('input',()=>{state[key]=$(id).value;changed();});
 for(const key of guideKeys)$('guide-'+key).addEventListener('input',()=>{
  state.behaviorGuide[key]=$('guide-'+key).value;
@@ -125,7 +125,7 @@ $('apply-behavior').addEventListener('click',()=>{
  $('behavior').scrollIntoView({block:'nearest',behavior:'instant'});
 });
 for(const [id,key]of [['classes','classes'],['model-url','url']])$(id).addEventListener('input',()=>{state.ai[key]=$(id).value;renderAI();changed();});
-for(const radio of document.querySelectorAll('[name=prompt-mode]'))radio.addEventListener('change',()=>{state.promptMode=radio.value;changed();});
+for(const radio of document.querySelectorAll('[name=prompt-mode]'))radio.addEventListener('change',()=>{state.promptMode=radio.value;if(radio.value==='precise')$('advanced-behavior').open=true;changed();});
 for(const radio of document.querySelectorAll('[name=ai-mode]'))radio.addEventListener('change',()=>{const origin=motion.source(radio.nextElementSibling.querySelector('img'));state.ai.mode=radio.value;renderAI();changed();if(radio.value!=='none')motion.added(origin,null,'ai');});
 for(const [button,select,key,group]of [['add-sensor','sensor-choice','sensors','S'],['add-actuator','actuator-choice','actuators','A']])$(button).addEventListener('click',()=>{const deviceId=$(select).value;if(!deviceId){$(select).focus();$('action-status').textContent='追加する装置を選んでから「追加」を押そう。';return;}addDevice(deviceId,key,group);});
 $('sample').addEventListener('click',()=>{if((state.purpose||state.sensors.length||state.actuators.length||state.behavior||state.ai.mode!=='none')&&!confirm('今の入力を既製品「夜間防犯ライト」の設定に置き換えますか？'))return;state=sampleState();editing.sensors='sample-pir';editing.actuators='sample-led';render();goStep('step1',false);changed();$('action-status').textContent='既製品「夜間防犯ライト」を読み込みました。人感センサの端子を、実際の接続に合わせて選ぼう。';$('purpose').focus();motion.sample();});
@@ -139,7 +139,7 @@ function renderReadiness(){
   if(t==='behavior')return 'step5';
   if(['ai-mode','classes','model-url'].includes(t))return 'step3';
   if(t?.startsWith('item-'))return state.sensors.some(item=>'item-'+item.id===t)?'step2':'step4';
-  return 'step6';
+  return 'step5';
  };
  const grouped=new Map();
  for(const issue of issues){
@@ -171,14 +171,15 @@ function renderReadiness(){
   list.append(button);
  }
 }
-function showIssues(result){const container=$('validation');container.replaceChildren();for(const [items,title,warning]of [[result.errors,'入力・接続を確認してから、もう一度つくろう',false],[result.warnings.filter(w=>['missing-model','duplicate'].includes(w.kind)),'入力・登録の確認（未入力でも指示文は作れます）',true],[result.warnings.filter(w=>!['missing-model','duplicate'].includes(w.kind)),'先生・実機での確認（指示文にも入ります）',true]]){if(!items.length)continue;const box=el('div',warning?'issues warning':'issues'),ul=el('ul');box.append(el('p',null,title));for(const issue of items){const li=el('li'),link=el('a',null,issue.message);link.href='#'+issue.target;link.addEventListener('click',e=>{e.preventDefault();const target=issue.target==='ai-mode'?document.querySelector('[name=ai-mode]:checked'):$(issue.target);if(target)revealTarget(target);});li.append(link);ul.append(li);if(!warning){const node=$(issue.target);if(node)node.setAttribute('aria-invalid','true');}}box.append(ul);container.append(box);}container.hidden=!result.errors.length&&!result.warnings.length;}
-$('builder').addEventListener('submit',e=>{e.preventDefault();$('action-status').classList.remove('success-notice');if(activeStep!=='step6')return;clearTimeout(saveTimer);const result=validate(state);showIssues(result);motion.validate();if(result.errors.length){$('action-status').textContent=`まだ指示文をつくれません。${result.errors.length}件の入力を確認しよう。`;$('validation').focus();return;}if(state.prompt&&state.signature===inputSignature(state)&&$('prompt').value!==generatePrompt(state)&&!confirm('手直しした指示文を、入力からつくり直しますか？'))return;state.prompt=generatePrompt(state);state.signature=inputSignature(state);$('prompt').value=state.prompt;updateResult();save();$('action-status').textContent=result.warnings.length?'確認が必要なことを含めて、指示文をつくりました。内容を読んでからコピーしよう。':'指示文をつくりました。内容を読んで、専用Gemへコピーしよう。';motion.sync(state,activeStep);motion.generated();playCue($('result'),'result-ready');$('result').scrollIntoView({block:'nearest'});});
+function showIssues(result){const container=$('validation');container.replaceChildren();for(const [items,title,warning]of [[result.errors,'入力・接続を確認してから、もう一度つくろう',false],[result.warnings.filter(w=>['missing-model','duplicate','missing-connection','missing-classes'].includes(w.kind)),'入力・登録の確認（未入力でも指示文は作れます）',true],[result.warnings.filter(w=>!['missing-model','duplicate','missing-connection','missing-classes'].includes(w.kind)),'先生・実機での確認（指示文にも入ります）',true]]){if(!items.length)continue;const box=el('div',warning?'issues warning':'issues'),ul=el('ul');box.append(el('p',null,title));for(const issue of items){const li=el('li'),link=el('a',null,issue.message);link.href='#'+issue.target;link.addEventListener('click',e=>{e.preventDefault();const target=issue.target==='ai-mode'?document.querySelector('[name=ai-mode]:checked'):$(issue.target);if(target)revealTarget(target);});li.append(link);ul.append(li);if(!warning){const node=$(issue.target);if(node)node.setAttribute('aria-invalid','true');}}box.append(ul);container.append(box);}container.hidden=!result.errors.length&&!result.warnings.length;}
+$('builder').addEventListener('submit',e=>{e.preventDefault();$('action-status').classList.remove('success-notice');if(activeStep!=='step5')return;clearTimeout(saveTimer);const result=validate(state);showIssues(result);motion.validate();if(result.errors.length){$('action-status').textContent=`まだ指示文をつくれません。${result.errors.length}件の入力を確認しよう。`;$('validation').focus();return;}if(state.prompt&&state.signature===inputSignature(state)&&$('prompt').value!==generatePrompt(state)&&!confirm('手直しした指示文を、入力からつくり直しますか？'))return;state.prompt=generatePrompt(state);state.signature=inputSignature(state);$('prompt').value=state.prompt;updateResult();save();$('action-status').textContent=result.warnings.length?'確認が必要なことを含めて、指示文をつくりました。内容を読んでからコピーしよう。':'指示文をつくりました。内容を読んで、専用Gemへコピーしよう。';motion.sync(state,activeStep);motion.generated();playCue($('result'),'result-ready');$('result').scrollIntoView({block:'nearest'});});
 $('prompt').addEventListener('input',()=>{$('action-status').classList.remove('success-notice');state.prompt=$('prompt').value;save();updateResult();motion.sync(state,activeStep);$('action-status').textContent='指示文を手直ししています。';});
 $('copy').addEventListener('click',async()=>{if(state.signature!==inputSignature(state)||!state.prompt.trim())return;try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(state.prompt);$('action-status').textContent='コピーしました！ 専用Gemに貼り付けて送信しよう。';playCue($('action-status'),'success-notice');motion.copied(state.signature);$('copy').textContent='✓ コピーしました';setTimeout(()=>{$('copy').textContent='指示文をコピー';},2200);}catch{motion.failedCopy();$('prompt').focus();$('prompt').select();$('action-status').textContent='自動でコピーできませんでした。指示文を選択しました。Ctrl＋C（スマートフォンは長押し）でコピーしよう。';}});
 window.addEventListener('pagehide',()=>{clearTimeout(saveTimer);try{if(state.purpose||state.behavior||state.sensors.length||state.actuators.length||state.prompt||state.ai.mode!=='none')localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}});
 // Workshop navigation and equipment are views of the same v1 state.
 function goStep(id,focus=true){
- if(!/^step[1-6]$/.test(id))return;
+ if(id==='step6')id='step5'; // 旧URLとの互換性
+ if(!/^step[1-5]$/.test(id))return;
  const previous=activeStep;activeStep=id;
  $('equipment').classList.remove('is-open');$('equipment-toggle').setAttribute('aria-expanded','false');$('equipment-toggle').textContent='発明セットを開く ↓';
  for(const panel of document.querySelectorAll('#builder > .card'))panel.hidden=panel.id!==id;
@@ -186,8 +187,8 @@ function goStep(id,focus=true){
   const active=link.hash==='#'+id;link.classList.toggle('active',active);
   if(active)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current');
  }
- const step=Number(id.slice(4));$('previous-step').disabled=step===1;$('next-step').hidden=step===6;
- $('step-progress').textContent=step+' / 6';
+ const step=Number(id.slice(4));$('previous-step').disabled=step===1;$('next-step').hidden=step===5;
+ $('step-progress').textContent=step+' / 5';
  if(focus||location.hash)history.replaceState(null,'','#'+id);
  const panel=$(id);motion.sync(state,id);motion.panel(id,previous,focus);
  if(focus){const heading=panel.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});}
@@ -215,7 +216,7 @@ function removeEquipment(key,id){
 function renderEquipment(){
  const result=validate(state);
  $('purpose-summary').textContent=state.purpose||'まだ決まっていません';
- $('behavior-summary').textContent=state.behavior||'どんなときに、どう動く？';
+ $('behavior-summary').textContent=state.behavior||'AIにおまかせ（詳細指定は任意）';
  $('equipment-count').textContent=(state.sensors.length+state.actuators.length)+'個';
  const overview=$('equipment-overview');overview.replaceChildren();
  for(const [key,label] of [['sensors','S'],['actuators','A']]){
@@ -245,10 +246,10 @@ function renderEquipment(){
    card.append(el('p','equipment-connection',connection));
    const conflicts=errors.filter(e=>['pin-conflict','address-conflict'].includes(e.kind)),inputs=errors.filter(e=>!['pin-conflict','address-conflict'].includes(e.kind));
    const conflictLabel=conflicts.some(e=>e.kind==='pin-conflict')?'端子が競合':'I2Cアドレスが競合';
-   const duplicates=warnings.filter(e=>e.kind==='duplicate'),support=warnings.filter(e=>e.kind==='support'),wiring=warnings.filter(e=>e.kind==='wiring');
-   const status=conflicts.length?'⚠ '+conflictLabel+' · 入力を確認':inputs.length?'✎ 入力が必要':duplicates.length?'⚠ 内蔵装置が重複':'✓ 設定完了（入力済み）';
-   card.append(el('span',errors.length||duplicates.length?'equipment-status incomplete':'equipment-status complete',status));
-   for(const [issues,title,kind] of [[conflicts,conflictLabel+'しています。編集して接続を確認してください。','input'],[inputs,'入力が必要です。編集して設定してください。','input'],[duplicates,'同じ内蔵装置が重複しています。不要な登録を外してください。','duplicate'],[support,'B2S対応要確認 · 先生・実機で確認','support'],[wiring,'配線・電源 · 先生・実機で確認','wiring']]){
+   const pending=warnings.filter(e=>e.kind==='missing-connection'),duplicates=warnings.filter(e=>e.kind==='duplicate'),support=warnings.filter(e=>e.kind==='support'),wiring=warnings.filter(e=>e.kind==='wiring');
+   const status=conflicts.length?'⚠ '+conflictLabel+' · 入力を確認':inputs.length?'✎ 入力が必要':pending.length?'✎ 実機接続は未確認':duplicates.length?'⚠ 内蔵装置が重複':'✓ 設定完了（入力済み）';
+   card.append(el('span',errors.length||duplicates.length||pending.length?'equipment-status incomplete':'equipment-status complete',status));
+   for(const [issues,title,kind] of [[conflicts,conflictLabel+'しています。編集して接続を確認してください。','input'],[inputs,'入力が必要です。編集して設定してください。','input'],[pending,'接続未確認（Gemに確認してもらう）','wiring'],[duplicates,'同じ内蔵装置が重複しています。不要な登録を外してください。','duplicate'],[support,'B2S対応要確認 · 先生・実機で確認','support'],[wiring,'配線・電源 · 先生・実機で確認','wiring']]){
     if(!issues.length)continue;
     const details=el('details','equipment-issues '+kind);details.dataset.kind=kind;details.open=['input','duplicate'].includes(kind);
     details.append(el('summary',null,title));const ul=el('ul');for(const issue of issues)ul.append(el('li',null,issue.message));details.append(ul);card.append(details);
@@ -272,7 +273,7 @@ function renderEquipment(){
     card.append(el('span','equipment-status complete','✓ 音声文字変換を選択済み'));
   }else{
     card.append(el('p','equipment-classes',state.ai.classes?JSON.stringify(state.ai.classes.split(/\r?\n/)):'Class名は未設定'));
-    card.append(el('span',aiErrors.length||!state.ai.url?'equipment-status incomplete':'equipment-status complete',aiErrors.length?'✎ 入力が必要（Class・URL）':!state.ai.url?'✎ モデルURL未入力（必要なら確認）':'✓ 設定完了（入力済み）'));
+    card.append(el('span',aiErrors.length||!state.ai.url||!state.ai.classes.trim()?'equipment-status incomplete':'equipment-status complete',aiErrors.length?'✎ 入力が必要（Class・URL）':!state.ai.classes.trim()?'✎ Class名未入力（必要なら確認）':!state.ai.url?'✎ モデルURL未入力（必要なら確認）':'✓ 設定完了（入力済み）'));
     if(state.ai.mode==='pose')card.append(el('p','equipment-note','B2S対応要確認 · ポーズ認識の連携は未確認'));
     if(aiErrors.length)for(const issue of aiErrors)card.append(el('p','equipment-input-help',issue.message));
     if(!state.ai.url)card.append(el('p','equipment-note','認識に必要な場合は実際のモデルURLを確認してください。未入力でも指示文は作れます。'));
@@ -296,7 +297,7 @@ for(const link of document.querySelectorAll('.step-nav nav a'))link.addEventList
 $('previous-step').addEventListener('click',()=>goStep('step'+(Number(activeStep.slice(4))-1)));
 $('next-step').addEventListener('click',()=>goStep('step'+(Number(activeStep.slice(4))+1)));
 $('equipment-toggle').addEventListener('click',()=>{const open=$('equipment').classList.toggle('is-open');$('equipment-toggle').setAttribute('aria-expanded',String(open));$('equipment-toggle').textContent=open?'発明セットを閉じる ↑':'発明セットを開く ↓';});
-$('review-settings').addEventListener('click',()=>{goStep('step6');showIssues(validate(state));});
+$('review-settings').addEventListener('click',()=>{goStep('step5');showIssues(validate(state));});
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();goStep('step1');$('purpose').focus();});
 window.addEventListener('hashchange',()=>goStep(location.hash.slice(1)));
 render();goStep(/^#step[1-6]$/.test(location.hash)?location.hash.slice(1):'step1',false);

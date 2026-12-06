@@ -11,7 +11,7 @@ const page=await context.newPage(),errors=[],external=[];
 context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));page.on('pageerror',e=>errors.push(e.message));
 context.on('request',r=>{if(!r.url().startsWith(new URL(base).origin))external.push(r.url());});
 await mkdir('work',{recursive:true});
-async function go(p,n){await p.locator(`.step-nav a[href="#step${n}"]`).click();assert.equal(await p.locator("#builder > .card:visible").count(),1);}
+async function go(p,n){await p.locator(`.step-nav a[href="#step${Math.min(n,5)}"]`).click();if(n===5&&!await p.locator("#advanced-behavior").evaluate(e=>e.open))await p.locator("#advanced-behavior > summary").click();assert.equal(await p.locator("#builder > .card:visible").count(),1);}
 
 try{
  await page.goto(base);await page.waitForSelector('#sensor-choice optgroup',{state:'attached'});
@@ -129,7 +129,7 @@ try{
  assert.equal(await page.locator('#purpose').inputValue(),sampleState().purpose);
  assert.equal(await page.locator('#classes').inputValue(),'');
  assert.equal(await page.locator('#sample-pir-signal').inputValue(),'');
- await go(page,6);await page.locator('#generate').click();assert.match(await page.locator('#validation').textContent(),/信号/);assert.equal(await page.locator('#result').isVisible(),false);
+ await go(page,6);await page.locator('#generate').click();assert.match(await page.locator('#validation').textContent(),/信号/);assert.equal(await page.locator('#result').isVisible(),true);
  await go(page,2);await page.locator('#sample-pir-signal').selectOption('P1');await go(page,6);await page.locator('#generate').click();
  const prompt=await page.locator('#prompt').inputValue();const expected=sampleState();expected.sensors[1].connections.signal='P1';assert.equal(prompt,generatePrompt(expected));assert.ok(prompt.includes('10未満、かつ人感センサがON'));assert.ok(prompt.includes('25個のLEDをすべて点灯'));assert.ok(prompt.includes('信号（OUT）：P1'));assert.ok(!prompt.includes('【Teachable Machine】'));
  await go(page,6);await page.locator('#copy').click();await page.waitForFunction(()=>document.querySelector('#action-status').textContent.includes('コピーしました'));assert.match(await page.locator('#action-status').textContent(),/コピーしました/);assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),prompt);
@@ -158,15 +158,15 @@ try{
  const speechContext=await browser.newContext({viewport:{width:1366,height:768}});
  speechContext.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
  const speech=await speechContext.newPage();await speech.goto(base);
- assert.match(await speech.locator("#progress-guide").textContent(),/2件/);
+ assert.match(await speech.locator("#progress-guide").textContent(),/1件/);
  assert.match(await speech.locator("#preflight-title").textContent(),/必要な入力/);
  await go(speech,6);
- assert.match(await speech.locator('#preflight-message').textContent(),/2件/);
- assert.equal(await speech.locator('.preflight-link').count(),2);
+ assert.match(await speech.locator('#preflight-message').textContent(),/1件/);
+ assert.equal(await speech.locator('.preflight-link').count(),1);
  await speech.locator('.preflight-link').first().click();
  assert.equal(await speech.locator('#step1').isVisible(),true);
  await speech.locator('#purpose').fill('音声で歴史用語のページを探す');
- assert.match(await speech.locator("#progress-guide").textContent(),/1件/);
+ assert.match(await speech.locator("#progress-guide").textContent(),/必須の入力はそろいました/);
  await go(speech,3);
  assert.match(await speech.locator('label:has([name="ai-mode"][value="sound"])').textContent(),/音の分類/);
  assert.match(await speech.locator('label:has([name="ai-mode"][value="speech"])').textContent(),/音声認識/);
@@ -176,19 +176,18 @@ try{
  assert.match(await speech.locator('#equipped-ai').textContent(),/Speech2Scratch/);
  assert.doesNotMatch(await speech.locator('#equipped-ai').textContent(),/Class名は未設定/);
  await go(speech,6);
- assert.equal(await speech.locator('.preflight-link').count(),1);
- assert.match(await speech.locator('#preflight-message').textContent(),/1件/);
+ assert.equal(await speech.locator('.preflight-link').count(),0);
+ assert.match(await speech.locator('#preflight-message').textContent(),/必須項目がそろいました/);
+ assert.equal(await speech.locator('#advanced-behavior').evaluate(e=>e.open),false);
+ await speech.locator('#generate').click();assert.match(await speech.locator('#prompt').inputValue(),/未指定。作品の目的/);
  await go(speech,5);
  await speech.locator('#behavior').fill('話した用語の文字列を、用語とページ番号の対応表と照合して表示する。');
  assert.match(await speech.locator("#progress-guide").textContent(),/必須の入力はそろいました/);
  await speech.locator('#behavior').blur();
- await speech.locator('#next-step').scrollIntoViewIfNeeded();
- await speech.waitForTimeout(200);
- await speech.locator('#next-step').click();
- assert.equal(await speech.locator('#step6').isVisible(),true,'Next button must open the final step');
+ assert.equal(await speech.locator('#next-step').isVisible(),false);
  assert.equal(await speech.locator('.preflight-link').count(),0);
  assert.match(await speech.locator('#preflight-message').textContent(),/必須項目がそろいました/);
- assert.equal(await speech.locator('#step6').isVisible(),true);
+ assert.equal(await speech.locator('#step5').isVisible(),true);
  await speech.locator('#generate').click();
  const speechPrompt=await speech.locator('#prompt').inputValue();
  assert.match(speechPrompt,/Speech2Scratch/);
@@ -198,7 +197,7 @@ try{
  await speech.locator('[name=ai-mode][value=sound]').check();
  assert.equal(await speech.locator('#ai-fields').isVisible(),true);
  assert.equal(await speech.locator('#speech-fields').isVisible(),false);
- assert.match(await speech.locator("#progress-guide").textContent(),/入力の確認が必要/);
+ assert.match(await speech.locator("#progress-guide").textContent(),/必須の入力はそろいました/);
  await speech.screenshot({path:'work/sound-classification-vs-speech.png',animations:'disabled',fullPage:true});
  await speechContext.close();
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

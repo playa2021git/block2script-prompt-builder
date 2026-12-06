@@ -21,12 +21,6 @@
         "target": "purpose",
         "kind": "input",
         "relatedTargets": []
-      },
-      {
-        "message": "⑤ どんなときに、何をするかを書こう。",
-        "target": "behavior",
-        "kind": "input",
-        "relatedTargets": []
       }
     ],
     "prompt": null

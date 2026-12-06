@@ -88,8 +88,8 @@ export function initMotion(){
   lastState=state;
   for(const id of ['purpose-summary','behavior-summary']){const node=$(id);if(node.dataset.motionPrevious!==undefined&&node.dataset.motionPrevious!==node.textContent)animate(node,[{opacity:.55},{opacity:1}],{duration:MOTION.base*2});node.dataset.motionPrevious=node.textContent;}
   if(copiedSignature!==state.signature||copiedPrompt!==state.prompt||!state.prompt||$('copy').disabled)copiedSignature=null;
-  const complete=[!!state.purpose.trim(),state.sensors.length>0,state.ai.mode!=='none',state.actuators.length>0,!!state.behavior.trim(),!!state.prompt&&!$('copy').disabled];
-  links.forEach((link,i)=>{const was=link.classList.contains('motion-complete');link.classList.toggle('motion-complete',complete[i]);link.classList.toggle('motion-copied',i===5&&!!copiedSignature);link.querySelector('.motion-complete-label').textContent=complete[i]?(i===5&&copiedSignature?' コピー済み':' 入力済み'):'';if(!was&&complete[i])pop(link.querySelector('.motion-check'));});
+  const complete=[!!state.purpose.trim(),state.sensors.length>0,state.ai.mode!=='none',state.actuators.length>0,!!state.prompt&&!$('copy').disabled];
+  links.forEach((link,i)=>{const was=link.classList.contains('motion-complete');link.classList.toggle('motion-complete',complete[i]);link.classList.toggle('motion-copied',i===4&&!!copiedSignature);link.querySelector('.motion-complete-label').textContent=complete[i]?(i===4&&copiedSignature?' コピー済み':' 入力済み'):'';if(!was&&complete[i])pop(link.querySelector('.motion-check'));});
   // #072 / #004 add a decorative box while preserving the original empty text.
   for(const node of document.querySelectorAll('.equipment-empty')){if(!node.querySelector('svg')){const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 32 28');icon.setAttribute('aria-hidden','true');icon.classList.add('motion-empty-icon');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M3 8 16 2 29 8 29 22 16 27 3 22Z M3 8 16 14 29 8 M16 14V27');icon.append(path);node.prepend(icon);}}
   dock.textContent='自分の発明 '+(state.sensors.length+state.actuators.length)+'個';dock.setAttribute('aria-expanded',$('equipment-toggle').getAttribute('aria-expanded'));
@@ -110,7 +110,7 @@ export function initMotion(){
   const stop=()=>{clearTimeout(typing.get(id)?.timer);overlay.hidden=true;field.classList.remove('typing-field');};typing.set(id,{started:false,stop,timer:null});
   field.addEventListener('focus',stop);field.addEventListener('input',()=>{stop();message.hidden=true;field.classList.remove('motion-needs-input');});
   field.addEventListener('blur',()=>inline(field));
-  function inline(input){message.hidden=false;message.textContent=input.value.trim()?'✓ OK！':'ここに書くと、Gemが考えやすくなるよ';input.classList.toggle('motion-needs-input',!input.value.trim());}
+  function inline(input){message.hidden=false;message.textContent=input.value.trim()?'✓ OK！':'ここに書くと、Gemが考えやすくなるよ';input.classList.toggle('motion-needs-input',id==='purpose'&&!input.value.trim());}
  }
  function startHint(id){const entry=typing.get(id),field=$(id);if(!entry||!field)return;if(entry.started||field.value||field===document.activeElement||!enabled()||!onScreen(field))return;entry.started=true;const overlay=field.parentElement.querySelector('.typing-hint');overlay.hidden=false;field.classList.add('typing-field');let index=0;const tick=()=>{if(!enabled()||!onScreen(field)){entry.stop();return;}overlay.textContent=hints[id].slice(0,++index);if(index<hints[id].length)entry.timer=setTimeout(tick,90);};tick();}
  // #137 Push: only the incoming real panel moves; no cloned form or focus trap.
@@ -142,7 +142,7 @@ export function initMotion(){
  const marked=document.createElement('span');marked.className='motion-safety-marker';marked.textContent=phrase;const markLine=document.createElement('i');markLine.className='motion-mark-line';markLine.setAttribute('aria-hidden','true');marked.prepend(markLine);safety.append(marked,document.createTextNode(parts[1]));
  const seenPanels=new Set();
  const originalPanel=panel;
- panel=(id,previous,focus)=>{originalPanel(id,previous,focus);if(!seenPanels.has(id)){seenPanels.add(id);const badge=$(id).querySelector('.step-number');if(id==='step2')animate(badge,[{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:MOTION.base,iterations:3});if(id==='step4')animate(badge,[{transform:'rotate(0)'},{transform:'rotate(360deg)'}]);if(id==='step6')animate(markLine,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:MOTION.hero});}};
+ panel=(id,previous,focus)=>{originalPanel(id,previous,focus);if(!seenPanels.has(id)){seenPanels.add(id);const badge=$(id).querySelector('.step-number');if(id==='step2')animate(badge,[{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:MOTION.base,iterations:3});if(id==='step4')animate(badge,[{transform:'rotate(0)'},{transform:'rotate(360deg)'}]);if(id==='step5')animate(markLine,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:MOTION.hero});}};
  for(const id of ['purpose','behavior']){let filled=!!$(id).value.trim();$(id).addEventListener('input',()=>{const now=!!$(id).value.trim();if(now&&!filled)animate($('next-step'),[{transform:'scale(1)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:MOTION.base,iterations:2});filled=now;});}
  const poseWarning=document.querySelector('.ai-options .warning');
  const info=document.createElement('button');info.type='button';info.className='motion-tooltip-trigger';info.textContent='説明';info.setAttribute('aria-expanded','false');info.setAttribute('aria-controls','motion-pose-help');
@@ -166,13 +166,13 @@ export function initMotion(){
  function removing(node){if(!node||!onScreen(node)||!enabled())return;const r=node.getBoundingClientRect(),ghost=node.cloneNode(true);ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));ghost.querySelectorAll('input,button,select,textarea,a').forEach(n=>{n.tabIndex=-1;n.removeAttribute('name');});ghost.inert=true;ghost.classList.add('motion-removing');ghost.setAttribute('aria-hidden','true');Object.assign(ghost.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.append(ghost);const remove=transient(ghost),a=animate(ghost,[{transform:'scale(1)',opacity:1},{transform:'scale(.92)',opacity:0}],{duration:MOTION.micro});if(a)a.finished.catch(()=>{}).finally(remove);else remove();}
  return {sync,source,added,notify,panel,confirmReset,removing,reselected:pop,
   sample(){notify('サンプルを読み込んだよ');[...document.querySelectorAll('.equipment-item')].filter(onScreen).slice(0,4).forEach((node,i)=>animate(node,[{transform:'translateY(8px) scale(.96)',opacity:.4},{transform:'translateY(0) scale(1)',opacity:1}],{delay:i*MOTION.stagger}));},
-  generated(){sync(lastState,'step6');animate($('result'),[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0 0)'}]);/* #160 visual response only: generation has already finished, no artificial wait. */
+  generated(){sync(lastState,'step5');animate($('result'),[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0 0)'}]);/* #160 visual response only: generation has already finished, no artificial wait. */
    clearTimeout(generatedTimer);clearTimeout(doneTimer);generate.classList.remove('motion-generated');
    if(enabled()){generate.classList.add('motion-generating');generatedTimer=setTimeout(()=>{generate.classList.remove('motion-generating');generate.classList.add('motion-generated');doneTimer=setTimeout(()=>generate.classList.remove('motion-generated'),MOTION.particles);},MOTION.base);}
 },
-  copied(signature){copiedSignature=signature;copiedPrompt=lastState.prompt;sync(lastState,'step6');notify('コピーしたよ！専用Gemに貼り付けて送信しよう');celebrate();},
+  copied(signature){copiedSignature=signature;copiedPrompt=lastState.prompt;sync(lastState,'step5');notify('コピーしたよ！専用Gemに貼り付けて送信しよう');celebrate();},
   failedCopy(){notify('コピーできなかったよ。文章を選んでコピーしてね');},
-  validate(){for(const id of ['purpose','behavior']){const field=$(id),message=$(id+'-motion-help');if(!field.value.trim()){message.hidden=false;message.textContent='ここに書くと、Gemが考えやすくなるよ';field.classList.add('motion-needs-input');}}},
+  validate(){for(const id of ['purpose']){const field=$(id),message=$(id+'-motion-help');if(!field.value.trim()){message.hidden=false;message.textContent='ここに書くと、Gemが考えやすくなるよ';field.classList.add('motion-needs-input');}}},
   reset(){copiedSignature=null;for(const id of ['purpose','behavior']){$(id+'-motion-help').hidden=true;$(id).classList.remove('motion-needs-input');}notify('リセットしたよ');}
  };
 }

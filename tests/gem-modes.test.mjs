@@ -12,7 +12,7 @@ async function open(state){
  context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));context.on('request',r=>{if(!r.url().startsWith(new URL(base).origin))external.push(r.url());});
  const page=await context.newPage();await page.goto(base);return {page,context};
 }
-const go=(p,n)=>p.locator(`.step-nav a[href="#step${n}"]`).click();
+const go=(p,n)=>p.locator(`.step-nav a[href="#step${Math.min(n,5)}"]`).click();
 try{
  const legacy=emptyState();delete legacy.promptMode;legacy.purpose='明るさを調べる';legacy.behavior='明るさを表示する';legacy.sensors=[makeItem('light','one'),makeItem('light','two')];legacy.prompt='以前の編集を残す';legacy.signature=JSON.stringify([legacy.purpose,legacy.sensors,legacy.actuators,legacy.ai,legacy.behavior]);
  const {page:p,context:c}=await open(legacy);await go(p,6);
@@ -23,7 +23,7 @@ try{
  await light.click();assert.equal(await p.locator('#equipped-sensors .equipment-item').count(),1);
  await p.locator('#step2 .compact-picker summary').click();await p.locator('#sensor-choice').selectOption('light');await p.locator('#add-sensor').click();assert.equal(await p.locator('#equipped-sensors .equipment-item').count(),1);
  const soil=p.locator('.device-pick[data-device-id=soil]');await soil.click();await soil.click();assert.equal(await p.locator('#equipped-sensors [data-device-id=soil]').count(),2);
- assert.match(await p.locator('#equipped-sensors [data-device-id=soil]').last().textContent(),/入力が必要/);
+ assert.match(await p.locator('#equipped-sensors [data-device-id=soil]').last().textContent(),/実機接続は未確認/);
  await c.close();
  const {page,context}=await open(securityState());await go(page,6);
  assert.match(await page.locator('#equipped-ai').textContent(),/モデルURL未入力/);

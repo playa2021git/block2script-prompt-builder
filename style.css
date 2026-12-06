@@ -1658,18 +1658,18 @@ footer b {
 .step-nav nav>a .nav-required[hidden]{display:none!important}
 .step-nav .progress-guide{margin:14px 4px 9px;border:1px solid #75bba0;border-radius:10px;padding:10px;background:#e6f5ed;color:#204937;font-size:13px;font-weight:800;line-height:1.55}
 .step-nav .progress-guide.needs-input{background:#fff1df;color:#6b3a12;border-color:#d6a475}
-#step6 .preflight{background:#fff6e9;color:#673816;border:2px solid #e5b57b;border-radius:13px;margin:16px 0 18px;padding:15px}
-#step6 .preflight.ready{background:#eaf7ef;color:#15543d;border-color:#a9cfb6}
-#step6 .preflight h3{font-size:19px;font-weight:900;margin:0 0 6px}
-#step6 .preflight p{font-size:16px;font-weight:700;line-height:1.6;margin:0}
-#step6 .preflight-list{display:grid;gap:9px;margin-top:10px}
-#step6 .preflight-list:empty{display:none}
-#step6 .preflight-link{display:block;width:100%;text-align:left;font-size:15px;line-height:1.5;font-weight:800;border-radius:10px;padding:11px 14px;border:2px solid #d5ae84;background:#fff;color:#5f3313}
-#step6 .preflight-link:hover{border-color:#9b6f44;background:#fffaf5}
-#step6 .preflight-link:focus-visible{outline:3px solid #8b83b8;outline-offset:2px}
+#step5 .preflight{background:#fff6e9;color:#673816;border:2px solid #e5b57b;border-radius:13px;margin:16px 0 18px;padding:15px}
+#step5 .preflight.ready{background:#eaf7ef;color:#15543d;border-color:#a9cfb6}
+#step5 .preflight h3{font-size:19px;font-weight:900;margin:0 0 6px}
+#step5 .preflight p{font-size:16px;font-weight:700;line-height:1.6;margin:0}
+#step5 .preflight-list{display:grid;gap:9px;margin-top:10px}
+#step5 .preflight-list:empty{display:none}
+#step5 .preflight-link{display:block;width:100%;text-align:left;font-size:15px;line-height:1.5;font-weight:800;border-radius:10px;padding:11px 14px;border:2px solid #d5ae84;background:#fff;color:#5f3313}
+#step5 .preflight-link:hover{border-color:#9b6f44;background:#fffaf5}
+#step5 .preflight-link:focus-visible{outline:3px solid #8b83b8;outline-offset:2px}
 @media(max-width:690px){
  #step3 .ai-options{grid-template-columns:1fr}
- #step6 .preflight{padding:12px}
+ #step5 .preflight{padding:12px}
  .step-nav nav>a .nav-required{font-size:10px;padding:1px 4px}
 }
 
@@ -1693,3 +1693,5 @@ footer b {
 .workshop-title .progress-guide{display:inline-block;max-width:100%;margin:9px 0 0;padding:7px 12px;border:1px solid #80bda7;border-radius:9px;background:#e9f7ef;color:#20513c;font-size:14px;line-height:1.5;font-weight:800}
 .workshop-title .progress-guide.needs-input{border-color:#daa46d;background:#fff1dd;color:#774015}
 @media(max-width:600px){.workshop-title .progress-guide{font-size:13px;width:100%}}
+
+#advanced-behavior{margin:16px 0 20px;padding:14px;border:1px solid #b5d5c6;border-radius:13px;background:#f8fcf9}#advanced-behavior>summary{cursor:pointer;font-weight:800;color:#194b3d;line-height:1.6}#advanced-behavior[open]>summary{margin-bottom:14px}
