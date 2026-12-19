@@ -25,7 +25,7 @@ test('音の分類とSpeech2Scratch音声文字変換を分ける',()=>{
  assert.equal(validate(restored).errors.length,0);
  assert.ok(generatePrompt(restored).includes('Speech2Scratch'));
 });
-test('SとAを別々に管理し、装置設定に必要な接続仕様がある',()=>{assert.equal(DEVICES.length,16);for(const d of DEVICES){assert.ok(['S','A'].includes(d.group));assert.equal(d.builtIn,d.fields.length===0);assert.ok(d.support);}assert.equal(findDevice('distance').fields.filter(f=>f.kind==='pin').length,2);assert.equal(findDevice('scale').fields.filter(f=>f.sharing==='i2c').length,2);});
+test('SとAを別々に管理し、装置設定に必要な接続仕様がある',()=>{assert.equal(DEVICES.length,19);for(const d of DEVICES){assert.ok(['S','A'].includes(d.group));assert.equal(d.builtIn,d.fields.length===0);assert.ok(d.support);}assert.equal(findDevice('distance').fields.filter(f=>f.kind==='pin').length,2);assert.equal(findDevice('scale').fields.filter(f=>f.sharing==='i2c').length,2);});
 test('必須項目が不足すると生成しない',()=>{assert.equal(validate(emptyState()).errors.length,1);assert.throws(()=>generatePrompt(emptyState()));});
 test('使わない機能・装置を指示文に入れない',()=>{const p=generatePrompt(valid());assert.ok(!p.includes('【Teachable Machine】'));assert.ok(!p.includes('【S：'));assert.ok(!p.includes('【A：'));assert.ok(!p.includes('ポンプ'));});
 test('既製品の夜間防犯ライトは明るさと人感のAND条件で25個のLEDを制御する',()=>{const s=sampleState();assert.match(s.purpose,/暗い場所で人の動きを検知/);assert.deepEqual(s.sensors.map(i=>i.deviceId),['light','pir']);assert.deepEqual(s.actuators.map(i=>i.deviceId),['led']);assert.equal(s.ai.mode,'none');assert.equal(s.sensors[1].connections.signal,undefined);assert.ok(validate(s).warnings.some(e=>e.message.includes('人感センサ')));s.sensors[1].connections.signal='P1';assert.equal(validate(s).errors.length,0);const p=generatePrompt(s);assert.match(p,/10未満、かつ人感センサがON/);assert.match(p,/25個のLEDをすべて点灯/);assert.match(p,/10以上、または人感センサがOFF/);assert.match(p,/25個のLEDをすべて消灯/);assert.ok(!p.includes('【Teachable Machine】'));});
@@ -37,7 +37,7 @@ test('同種装置を複数追加可、独占端子の重複をS/A間でも検�
 test('対応外端子とTRIG/ECHOの重複を拒否',()=>{const s=valid();s.sensors=[makeItem('distance','d')];s.sensors[0].connections={trig:'P0',echo:'P0'};assert.ok(validate(s).errors.some(e=>e.message.includes('重複')));s.sensors[0].connections.echo='P99';assert.ok(validate(s).errors.some(e=>e.message.includes('使えない')));});
 test('重量センサはI2C配線だけを表示し、共有時に配線確認を促す',()=>{const s=valid();s.sensors=[makeItem('scale','s1'),makeItem('scale','s2')];assert.deepEqual(findDevice('scale').fields.map(f=>f.key),['scl','sda']);assert.equal(validate(s).errors.length,0);assert.ok(validate(s).warnings.some(w=>w.message.includes('共有')));});
 test('復元・破損データ・不正なS/A分類を扱い、編集した指示文も保存',()=>{assert.equal(restoreState('{bad'),null);assert.equal(restoreState('{"version":2}'),null);const s=valid();s.prompt='編集した指示文';s.signature=inputSignature(s);const r=restoreState(JSON.stringify(s));assert.equal(r.prompt,s.prompt);assert.equal(r.signature,inputSignature(r));s.sensors=[makeItem('pump','bad')];assert.equal(restoreState(JSON.stringify(s)).sensors.length,0);});
-test('確認事項と自動作成する変数を含め、実機条件を補完しない',()=>{const s=valid();s.sensors=[makeItem('scale','s')];const p=generatePrompt(s);assert.ok(p.includes('通信ラベル「weight」'));assert.ok(!p.includes('専用プログラム'));assert.ok(!p.includes('I2Cアドレス'));assert.ok(!p.includes('通信ラベルが未確認'));assert.ok(p.includes('必要な変数やリスト'));assert.ok(p.includes('通常のJavaScriptや外部APIを勝手に使用しない'));assert.ok(!p.includes('2秒'));});
+test('確認事項と自動作成する変数を含め、実機条件を補完しない',()=>{const s=valid();s.sensors=[makeItem('scale','s')];const p=generatePrompt(s);assert.ok(p.includes('V3の重量センサ'));assert.ok(!p.includes('専用プログラム'));assert.ok(!p.includes('I2Cアドレス'));assert.ok(!p.includes('通信ラベルが未確認'));assert.ok(p.includes('必要な変数やリスト'));assert.ok(p.includes('通常のJavaScriptや外部APIを勝手に使用しない'));assert.ok(!p.includes('2秒'));});
 
 test('おまかせと詳細モードで確認方針を分け、安全上の制約と自動変数作成を維持',()=>{
  const s=valid();s.actuators=[makeItem('servo','a')];s.actuators[0].connections.signal='P1';
@@ -79,7 +79,7 @@ test('Grove Shieldの振動モータとポンプはそれぞれの対応端子�
 });
 test('以前の重量センサ設定と指示文を復元しても、再生成前のコピーを許可しない',()=>{
  const s=valid();s.sensors=[makeItem('scale','s')];s.sensors[0].connections={address:'0x26',firmware:'未確認',dataLabel:'old'};s.sensors[0].note='花瓶を載せて重さを測る';s.prompt='以前の指示文';s.signature=JSON.stringify([s.purpose,s.sensors,s.actuators,s.ai,s.behavior,s.promptMode]);
- const r=restoreState(JSON.stringify(s));assert.deepEqual(r.sensors[0].connections,{});assert.equal(r.sensors[0].note,s.sensors[0].note);assert.equal(r.prompt,s.prompt);assert.equal(r.signature,'');assert.match(generatePrompt(r),/通信ラベル「weight」/);
+ const r=restoreState(JSON.stringify(s));assert.deepEqual(r.sensors[0].connections,{});assert.equal(r.sensors[0].note,s.sensors[0].note);assert.equal(r.prompt,s.prompt);assert.equal(r.signature,'');assert.match(generatePrompt(r),/V3の重量センサ/);
 });
 
 test('水やりサンプルは指定端子と自動・手動給水、人がいる間だけの表示を保持する',()=>{
@@ -114,3 +114,22 @@ test('入力補助は保存されるが、反映する前の生成文や旧保�
 });
 
 test('概要と機器選択のみで生成し、未確認の端子・Classを勝手に補わない',()=>{const s=emptyState();s.purpose='猫が来たら水を出す';s.sensors=[makeItem('pir','s')];s.actuators=[makeItem('pump','a')];s.ai.mode='image';assert.equal(validate(s).errors.length,0);assert.ok(validate(s).warnings.some(w=>w.kind==='missing-connection'));assert.ok(validate(s).warnings.some(w=>w.kind==='missing-classes'));const p=generatePrompt(s);assert.match(p,/未指定。作品の目的/);assert.match(p,/実際の学習済みClass名/);assert.match(p,/未確認（補完しないでください）/);assert.match(p,/安全上重要な条件.*推測しない/);s.behavior='猫が来たら3秒給水';assert.match(generatePrompt(s),/猫が来たら3秒給水/);});
+test('V3の無線と重量は標準機能。旧ラベルを使わず、無線の注意は一度だけ',()=>{
+ const s=valid();
+ s.sensors=[makeItem('radioRx','r'),makeItem('scale','s')];
+ s.actuators=[makeItem('radioTx','t'),makeItem('speaker','a')];
+ const p=generatePrompt(s);
+ assert.equal(p.split('【無線の設定】').length,2);
+ assert.match(p,/共通HEX 1.0.3/);
+ assert.match(p,/未接続と0g/);
+ assert.doesNotMatch(p,/通信ラベル「weight」/);
+ assert.match(p,/基板音楽/);
+});
+test('外付けLEDはセンサとの端子競合を検出',()=>{
+ const s=valid();
+ s.sensors=[makeItem('pir','p')];s.actuators=[makeItem('lamp','a')];
+ s.sensors[0].connections.signal=s.actuators[0].connections.signal='P0';
+ assert.ok(validate(s).errors.length);
+ s.actuators[0].connections.signal='P1';
+ assert.match(generatePrompt(s),/アナログ出力は0〜100％/);
+});

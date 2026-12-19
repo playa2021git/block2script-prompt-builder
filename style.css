@@ -1695,3 +1695,5 @@ footer b {
 @media(max-width:600px){.workshop-title .progress-guide{font-size:13px;width:100%}}
 
 #advanced-behavior{margin:16px 0 20px;padding:14px;border:1px solid #b5d5c6;border-radius:13px;background:#f8fcf9}#advanced-behavior>summary{cursor:pointer;font-weight:800;color:#194b3d;line-height:1.6}#advanced-behavior[open]>summary{margin-bottom:14px}
+.next-links{display:flex;flex-wrap:wrap;gap:10px}.next-links a{background:#123051;color:white;padding:12px 16px;border-radius:12px;font-weight:700}.next-links a:hover{background:#006259}
+.guide-import{background:#e1f8f5;color:#123051;border-radius:14px;padding:14px;margin-bottom:16px}.guide-import p{margin:0 0 8px;line-height:1.55}.guide-import p:first-child{font-weight:bold}

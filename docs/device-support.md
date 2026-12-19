@@ -1,8 +1,9 @@
 # 装置の対応状況と、先生と確認したいこと
 
-確認日：2026-11-12。教材への掲載と、Block2Scriptでそのまま実機を動かせることは別です。このアプリは装置や動作の情報を整理するもので、接続・実機動作を保証するものではありません。
+V3版。教材への掲載と、Block2Scriptでそのまま実機を動かせることは別です。このアプリは装置や動作の情報を整理するもので、接続・実機動作を保証するものではありません。
 
 ## 確認に使った資料
+- [Block2Script V3](https://playa2021git.github.io/block2script-v3/) 共通HEX 1.0.3、USB接続。旧MakeCode資料の拡張追加はV3の重量センサには不要。
 
 - [再発明デバイスガイド](https://playa2021git.github.io/reinvent-device-guide/) — [装置データ](https://github.com/playa2021git/reinvent-device-guide/blob/f6f69849ac4c42f65a7cf3b95b14878ce2ccd415/js/devices.js)
 - [Block2Script](https://github.com/playa2021git/block2script/tree/732e0d4e7a465477168f595ae5d9313764ff8e14) の固定取得元Microbit More：`7d7b216ac046f03472cfe5de267ca7db9ae0e877`。[命令定義](https://github.com/microbit-more/mbit-more-v2/blob/7d7b216ac046f03472cfe5de267ca7db9ae0e877/src/vm/extensions/block/index.js)と[端子定義](https://github.com/microbit-more/mbit-more-v2/blob/7d7b216ac046f03472cfe5de267ca7db9ae0e877/src/vm/extensions/block/microbit-more.js)を照合。
@@ -19,16 +20,18 @@
 |S・外付け|人感センサ HC-SR505|デジタル入力命令あり|電圧・配線・装置固有の動作|
 |S・外付け|土壌水分センサ|アナログ入力命令あり|配線・実測したしきい値|
 |S・外付け|超音波距離センサ HC-SR04|教材にはMakeCode Sonarの説明あり|B2Sで距離をcmとして取得する手順は未確認。TRIG/ECHOの役割と配線は入力できるが、対応済みとはしない。電圧・接続回路も要確認|
-|S・外付け|重量センサ（M5Stack Unit Mini Scales）|MakeCode拡張のweightは整数g、tareは風袋引き。I2C=0x26。Microbit Moreにはラベル付きデータ通信の命令あり|授業では重さを通信ラベル `weight` で受信する。アドレス・専用プログラム・ラベルの入力欄は設けない|
+|S・外付け|重量センサ（Mini Scales）|V3標準の接続判定、g、風袋引き|Grove Shield I2C。未接続と0gを区別|
+|S・A|無線受信・送信|V3標準、両側でグループと型を合わせる|PCと基板を2組|
+|A|外付けLEDランプ|PWM 0〜100％|抵抗・配線を確認|
 |A・外付け|180°サーボモータ（SG90）|サーボ角度出力命令あり|配線・電源・機械的な角度範囲|
 |A・外付け|振動モータ|PWM（アナログ）出力命令あり|Grove Shield経由でP14/P15/P16を選択。電源・配線を確認|
 |A・外付け|デジタルマイクロポンプ|デジタル出力命令あり|教材のGroveポンプ用モジュールでP0/P1/P2を選択。電源、給水時間・停止・再動作条件を確認|
 
 外付け信号線は基本的にP0/P1/P2を使います。振動モータはGrove Shield経由のP14/P15/P16に限定し、デジタルマイクロポンプはGrove接続のP0/P1/P2に限定します。初期値は未選択です。3V/5V/GNDは制御端子の選択肢に混ぜず、装置説明と実物で確認します。
 
-重量センサのSCL/SDAは標準micro:bitの固定端子を表示し、ShieldではI2Cコネクターに接続します。授業の構成では通信ラベルは `weight` 固定です。I2Cアドレス・専用プログラムの準備・通信ラベルの入力は不要です。装置のメモには、何を載せて何の重さを測るかを書きます。
+重量センサのSCL/SDAは固定。共通HEX 1.0.3でUSB接続し、接続確認後に測定。風袋引きは基準の状態で1回。
 
-教材に掲載されていない汎用の外付けLED、ブザー、DCモータを新しい「対応済み」装置として追加していません。
+外付けLEDは授業の実機試験例に基づく候補です。ブザーやDCモータの端子への直結は想定しません。
 
 ## AIの扱い
 

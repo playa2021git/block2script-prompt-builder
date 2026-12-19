@@ -1,6 +1,6 @@
-import {initMotion} from './motion.js?v=easy-flow-1';
-import {DEVICES,AI_MODES,findDevice} from './data/devices.js?v=easy-flow-1';
-import {STORAGE_KEY,emptyState,sampleState,wateringSampleState,restoreState,makeItem,validate,generatePrompt,inputSignature,composeBehaviorGuide} from './core.js?v=easy-flow-1';
+import {initMotion} from './motion.js?v=v3-lab-1';
+import {DEVICES,AI_MODES,findDevice} from './data/devices.js?v=v3-lab-1';
+import {STORAGE_KEY,emptyState,sampleState,wateringSampleState,restoreState,makeItem,validate,generatePrompt,inputSignature,composeBehaviorGuide} from './core.js?v=v3-lab-1';
 const imagePath=id=>`./assets/devices/${id}.svg`;
 const $=id=>document.getElementById(id);
 let state=emptyState(),saveTimer,storageAvailable=true;
@@ -301,3 +301,36 @@ $('review-settings').addEventListener('click',()=>{goStep('step5');showIssues(va
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();goStep('step1');$('purpose').focus();});
 window.addEventListener('hashchange',()=>goStep(location.hash.slice(1)));
 render();goStep(/^#step[1-6]$/.test(location.hash)?location.hash.slice(1):'step1',false);
+
+// Import catalogue IDs only. Never replace a student's draft or infer wiring.
+function offerDevices(){
+ const fromGuide=new URLSearchParams(location.search).get('devices');
+ if(!fromGuide)return;
+ const ids=[...new Set(fromGuide.split(','))];
+ if(ids.length>3)return;
+ const modes=['ai-image','ai-sound','ai-pose'];
+ const devices=ids.map(findDevice).filter(Boolean);
+ const ai=ids.filter(id=>modes.includes(id)).map(id=>id.slice(3));
+ if(devices.length+ai.length!==ids.length)return;
+ const box=el('div','guide-import');
+ const label=el('p',null,'ガイドで選んだ部品　'+devices.map(d=>d.name).concat(ai.map(mode=>AI_MODES[mode].name)).join('・'));
+ box.append(label,el('p',null,'今の入力を残して、未選択の部品を追加できます。端子と動作条件は実物に合わせて入力してください。'));
+ const addAI=ai.length===1&&state.ai.mode==='none';
+ if(ai.length>1||ai.length===1&&!addAI&&state.ai.mode!==ai[0])box.append(el('p',null,'AIは1種類です。今の設定を保ちます。ステップ3で確認しよう。'));
+ const add=el('button','button primary','選んだ部品を追加');
+ add.type='button';
+ add.addEventListener('click',()=>{
+  for(const d of devices){
+   const list=d.group==='S'?state.sensors:state.actuators;
+   if(!list.some(i=>i.deviceId===d.id))list.push(makeItem(d.id,crypto.randomUUID()));
+  }
+  if(addAI&&state.ai.mode==='none')state.ai.mode=ai[0];
+  render();changed();
+  label.textContent='発明セットを確認しよう。すでにある部品はそのまま残しました。';
+  add.remove();
+  $('purpose').focus();
+ });
+ box.append(add);
+ $('step1').querySelector('label[for=purpose]').before(box);
+}
+offerDevices();

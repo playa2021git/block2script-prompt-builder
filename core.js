@@ -1,4 +1,4 @@
-import {findDevice,AI_MODES} from './data/devices.js?v=speech-guide-1';
+import {findDevice,AI_MODES} from './data/devices.js?v=v3-lab-1';
 export const PROMPT_MODES={auto:'AIにおまかせ',precise:'自分で細かく決める'};
 export const promptMode=s=>typeof s.promptMode==='string'&&Object.hasOwn(PROMPT_MODES,s.promptMode)?s.promptMode:'auto';
 export const STORAGE_KEY='b2s-prompt-maker-v1';
@@ -12,7 +12,7 @@ export function composeBehaviorGuide(g){
  return lines.join('\n');
 }
 export const emptyState=()=>({version:1,promptMode:'auto',purpose:'',sensors:[],actuators:[],ai:{mode:'none',classes:'',url:''},behavior:'',behaviorGuide:emptyBehaviorGuide(),prompt:'',signature:''});
-export const inputSignature=s=>JSON.stringify(['device-settings-v2',s.purpose,s.sensors,s.actuators,s.ai,s.behavior,promptMode(s)]);
+export const inputSignature=s=>JSON.stringify(['device-settings-v3',s.purpose,s.sensors,s.actuators,s.ai,s.behavior,promptMode(s)]);
 export const makeItem=(deviceId,id)=>({id,deviceId,connections:{},note:''});
 export function sampleState(){
  const s=emptyState();
@@ -84,7 +84,10 @@ export function validate(s){
 export function generatePrompt(s){
  const result=validate(s);if(result.errors.length)throw new Error(result.errors.map(e=>e.message).join('\n'));
  const mode=promptMode(s);
- const out=['Block2Script用プログラム作成のお願い',`生成モード：${PROMPT_MODES[mode]}`,'通常のJavaScriptや外部APIを勝手に使用しないでください。現在のB2S命令と読み込み済み拡張・知識資料に基づき、存在する命令だけで作成してください。','','【目的】',s.purpose];
+ const out=['Block2Script用プログラム作成のお願い',`生成モード：${PROMPT_MODES[mode]}`,'対象：Block2Script V3（micro:bit V2実機は共通HEX 1.0.3、USB接続を維持）。MicroBit More、無線、重量センサ、基板音楽は初期読込済み。','通常のJavaScriptや外部APIを勝手に使用しないでください。現在のB2S命令と読み込み済み拡張・知識資料に基づき、存在する命令だけで作成してください。','','【目的】',s.purpose];
+ if([...s.sensors,...s.actuators].some(i=>['radioRx','radioTx'].includes(i.deviceId))){
+  out.push('','【無線の設定】','この作品で選んだ送信・受信の役割を守り、相手とグループ（0〜255）とデータの種類（数値・文字列・名前付き数値）を合わせます。未指定なら確認してください。実機は各PCに1台ずつUSBで接続。未受信と0を区別し、通信が途切れたときの動作を考えてください。');
+ }
  for(const [key,title,group]of [['sensors','S：使用するセンサ','S'],['actuators','A：使用するアクチュエータ','A']])if(s[key].length){
   out.push('',`【${title}】`);
   s[key].forEach((item,i)=>{
