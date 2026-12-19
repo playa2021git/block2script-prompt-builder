@@ -170,7 +170,7 @@ export function initMotion(){
    clearTimeout(generatedTimer);clearTimeout(doneTimer);generate.classList.remove('motion-generated');
    if(enabled()){generate.classList.add('motion-generating');generatedTimer=setTimeout(()=>{generate.classList.remove('motion-generating');generate.classList.add('motion-generated');doneTimer=setTimeout(()=>generate.classList.remove('motion-generated'),MOTION.particles);},MOTION.base);}
 },
-  copied(signature){copiedSignature=signature;copiedPrompt=lastState.prompt;sync(lastState,'step5');notify('コピーしたよ！専用Gemに貼り付けて送信しよう');celebrate();},
+  copied(signature){copiedSignature=signature;copiedPrompt=lastState.prompt;sync(lastState,'step5');notify(new URLSearchParams(location.search).get('via')==='lab'?'コピーしたよ！AIに貼り付けよう':'コピーしたよ！専用Gemに貼り付けて送信しよう');celebrate();},
   failedCopy(){notify('コピーできなかったよ。文章を選んでコピーしてね');},
   validate(){for(const id of ['purpose']){const field=$(id),message=$(id+'-motion-help');if(!field.value.trim()){message.hidden=false;message.textContent='ここに書くと、Gemが考えやすくなるよ';field.classList.add('motion-needs-input');}}},
   reset(){copiedSignature=null;for(const id of ['purpose','behavior']){$(id+'-motion-help').hidden=true;$(id).classList.remove('motion-needs-input');}notify('リセットしたよ');}

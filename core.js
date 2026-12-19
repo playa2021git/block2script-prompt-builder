@@ -81,7 +81,7 @@ export function validate(s){
  }
  return {errors,warnings:[...new Map(warnings.map(w=>[w.message,w])).values()]};
 }
-export function generatePrompt(s){
+export function generatePrompt(s,publicMode=false){
  const result=validate(s);if(result.errors.length)throw new Error(result.errors.map(e=>e.message).join('\n'));
  const mode=promptMode(s);
  const out=['Block2Script用プログラム作成のお願い',`生成モード：${PROMPT_MODES[mode]}`,'対象：Block2Script V3（micro:bit V2実機は共通HEX 1.0.3、USB接続を維持）。MicroBit More、無線、重量センサ、基板音楽は初期読込済み。','通常のJavaScriptや外部APIを勝手に使用しないでください。現在のB2S命令と読み込み済み拡張・知識資料に基づき、存在する命令だけで作成してください。','','【目的】',s.purpose];
@@ -103,7 +103,7 @@ export function generatePrompt(s){
  const notices=result.warnings.filter(w=>w.kind!=='wiring'&&w.kind!=='missing-model');
  if(notices.length)out.push('','【個別の確認事項】',...notices.map(w=>'・'+w.message));
  if(result.warnings.some(w=>w.kind==='wiring'))out.push('外付け装置の配線・電源・実機動作は先生と確認してください。MakeCode対応だけでB2S対応と判断しないでください。');
- out.push('','【Gemへの進め方】','生徒が指定した装置構成・端子・Class名・モデルURL・数値・動作条件を尊重し、勝手に追加・変更しないでください。存在しないB2S命令・モデルURL・Class名・端子を創作しないでください。');
+ out.push('',publicMode?'【AIへの進め方】':'【Gemへの進め方】',(publicMode?'利用者':'生徒')+'が指定した装置構成・端子・Class名・モデルURL・数値・動作条件を尊重し、勝手に追加・変更しないでください。存在しないB2S命令・モデルURL・Class名・端子を創作しないでください。');
  if(mode==='auto')out.push(
   '原則として質問よりコード生成を優先してください。未指定の危険のない演出・効果音の高さ・画面表示・表示や演出の待機時間には合理的な初期値を提案・採用し、採用した値を短く説明してください。これらの調整値だけを理由に確認質問を並べないでください。',
   '端子番号・実際のモデルURL・Class名・配線方式・電源仕様・安全上重要な条件（実機の停止時間、しきい値、再動作条件を含む）は推測しないでください。確認は実現に不可欠な不足情報だけに絞り、進められる部分のコードを先に示してください。'

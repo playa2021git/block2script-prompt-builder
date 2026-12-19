@@ -1,6 +1,35 @@
-import {initMotion} from './motion.js?v=v3-lab-1';
+import {initMotion} from './motion.js?v=v3-lab-2';
 import {DEVICES,AI_MODES,findDevice} from './data/devices.js?v=v3-lab-1';
-import {STORAGE_KEY,emptyState,sampleState,wateringSampleState,restoreState,makeItem,validate,generatePrompt,inputSignature,composeBehaviorGuide} from './core.js?v=v3-lab-1';
+import {STORAGE_KEY as schoolKey,emptyState,sampleState,wateringSampleState,restoreState,makeItem,validate,generatePrompt,inputSignature,composeBehaviorGuide} from './core.js?v=v3-lab-2';
+// Only visitors entering from the public portfolio use the portable AI instructions.
+const fromPortfolio = new URLSearchParams(location.search).get('via') === 'lab';
+const STORAGE_KEY=fromPortfolio ? schoolKey+'-public' : schoolKey;
+function portfolioLinks(root){
+  if(!fromPortfolio)return;
+  for(const link of root.querySelectorAll('a[href^="https://playa2021git.github.io/"]')){
+    const url = new URL(link.href);
+    if(['/reinvent-device-guide/','/block2script-prompt-builder/','/reinvent-manual/'].includes(url.pathname)){
+      url.searchParams.set('via','lab');
+      link.href=url.href;
+    }
+  }
+}
+portfolioLinks(document);
+if(fromPortfolio){
+  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  while(walk.nextNode()){
+    const node=walk.currentNode;
+    if(!node.parentElement.closest('script,style,textarea,code')&&node.data.includes('Gem')){
+      node.data=node.data.replace(/専用Gem|Gem(?!ini)/g,'AI');
+    }
+  }
+  document.querySelector('.brand').href='./?via=lab';
+  const link=document.querySelector('.next-links a');
+  link.href='https://playa2021git.github.io/tech-education-lab/skills/#code';
+  link.textContent='① コードメーカーV3の指示文 ↗';
+  document.querySelector('#prompt + .helper').textContent='①でコードメーカーV3の指示文を確認し、AIに設定してから作品の指示文を貼り付けます。生成コードを②で検証してください。';
+}
+
 const imagePath=id=>`./assets/devices/${id}.svg`;
 const $=id=>document.getElementById(id);
 let state=emptyState(),saveTimer,storageAvailable=true;
@@ -41,7 +70,7 @@ function renderCatalog(key,group){
    tile.append(el('p','tile-warning',notice));
   }
   const guide=el('a','tile-guide','装置ガイドで詳しく見る ↗');
-  guide.href='https://playa2021git.github.io/reinvent-device-guide/';
+  guide.href='https://playa2021git.github.io/reinvent-device-guide/'+(fromPortfolio?'?via=lab':'');
   guide.target='_blank';guide.rel='noopener noreferrer';guide.setAttribute('aria-label',d.name+'を装置ガイドで詳しく見る（別タブ）');tile.append(guide);
   if(n){
    const settings=el('a','tile-settings','接続・メモを設定 ↓');
@@ -172,9 +201,9 @@ function renderReadiness(){
  }
 }
 function showIssues(result){const container=$('validation');container.replaceChildren();for(const [items,title,warning]of [[result.errors,'入力・接続を確認してから、もう一度つくろう',false],[result.warnings.filter(w=>['missing-model','duplicate','missing-connection','missing-classes'].includes(w.kind)),'入力・登録の確認（未入力でも指示文は作れます）',true],[result.warnings.filter(w=>!['missing-model','duplicate','missing-connection','missing-classes'].includes(w.kind)),'先生・実機での確認（指示文にも入ります）',true]]){if(!items.length)continue;const box=el('div',warning?'issues warning':'issues'),ul=el('ul');box.append(el('p',null,title));for(const issue of items){const li=el('li'),link=el('a',null,issue.message);link.href='#'+issue.target;link.addEventListener('click',e=>{e.preventDefault();const target=issue.target==='ai-mode'?document.querySelector('[name=ai-mode]:checked'):$(issue.target);if(target)revealTarget(target);});li.append(link);ul.append(li);if(!warning){const node=$(issue.target);if(node)node.setAttribute('aria-invalid','true');}}box.append(ul);container.append(box);}container.hidden=!result.errors.length&&!result.warnings.length;}
-$('builder').addEventListener('submit',e=>{e.preventDefault();$('action-status').classList.remove('success-notice');if(activeStep!=='step5')return;clearTimeout(saveTimer);const result=validate(state);showIssues(result);motion.validate();if(result.errors.length){$('action-status').textContent=`まだ指示文をつくれません。${result.errors.length}件の入力を確認しよう。`;$('validation').focus();return;}if(state.prompt&&state.signature===inputSignature(state)&&$('prompt').value!==generatePrompt(state)&&!confirm('手直しした指示文を、入力からつくり直しますか？'))return;state.prompt=generatePrompt(state);state.signature=inputSignature(state);$('prompt').value=state.prompt;updateResult();save();$('action-status').textContent=result.warnings.length?'確認が必要なことを含めて、指示文をつくりました。内容を読んでからコピーしよう。':'指示文をつくりました。内容を読んで、専用Gemへコピーしよう。';motion.sync(state,activeStep);motion.generated();playCue($('result'),'result-ready');$('result').scrollIntoView({block:'nearest'});});
+$('builder').addEventListener('submit',e=>{e.preventDefault();$('action-status').classList.remove('success-notice');if(activeStep!=='step5')return;clearTimeout(saveTimer);const result=validate(state);showIssues(result);motion.validate();if(result.errors.length){$('action-status').textContent=`まだ指示文をつくれません。${result.errors.length}件の入力を確認しよう。`;$('validation').focus();return;}if(state.prompt&&state.signature===inputSignature(state)&&$('prompt').value!==generatePrompt(state,fromPortfolio)&&!confirm('手直しした指示文を、入力からつくり直しますか？'))return;state.prompt=generatePrompt(state,fromPortfolio);state.signature=inputSignature(state);$('prompt').value=state.prompt;updateResult();save();$('action-status').textContent=result.warnings.length?'確認が必要なことを含めて、指示文をつくりました。内容を読んでからコピーしよう。':fromPortfolio?'内容を確認し、AI用の指示文をコピーしよう。':'指示文をつくりました。内容を読んで、専用Gemへコピーしよう。';motion.sync(state,activeStep);motion.generated();playCue($('result'),'result-ready');$('result').scrollIntoView({block:'nearest'});});
 $('prompt').addEventListener('input',()=>{$('action-status').classList.remove('success-notice');state.prompt=$('prompt').value;save();updateResult();motion.sync(state,activeStep);$('action-status').textContent='指示文を手直ししています。';});
-$('copy').addEventListener('click',async()=>{if(state.signature!==inputSignature(state)||!state.prompt.trim())return;try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(state.prompt);$('action-status').textContent='コピーしました！ 専用Gemに貼り付けて送信しよう。';playCue($('action-status'),'success-notice');motion.copied(state.signature);$('copy').textContent='✓ コピーしました';setTimeout(()=>{$('copy').textContent='指示文をコピー';},2200);}catch{motion.failedCopy();$('prompt').focus();$('prompt').select();$('action-status').textContent='自動でコピーできませんでした。指示文を選択しました。Ctrl＋C（スマートフォンは長押し）でコピーしよう。';}});
+$('copy').addEventListener('click',async()=>{if(state.signature!==inputSignature(state)||!state.prompt.trim())return;try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(state.prompt);$('action-status').textContent=fromPortfolio?'コピーしました。AIのチャットに貼り付けよう。':'コピーしました！ 専用Gemに貼り付けて送信しよう。';playCue($('action-status'),'success-notice');motion.copied(state.signature);$('copy').textContent='✓ コピーしました';setTimeout(()=>{$('copy').textContent='指示文をコピー';},2200);}catch{motion.failedCopy();$('prompt').focus();$('prompt').select();$('action-status').textContent='自動でコピーできませんでした。指示文を選択しました。Ctrl＋C（スマートフォンは長押し）でコピーしよう。';}});
 window.addEventListener('pagehide',()=>{clearTimeout(saveTimer);try{if(state.purpose||state.behavior||state.sensors.length||state.actuators.length||state.prompt||state.ai.mode!=='none')localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}});
 // Workshop navigation and equipment are views of the same v1 state.
 function goStep(id,focus=true){
