@@ -133,3 +133,15 @@ test('外付けLEDはセンサとの端子競合を検出',()=>{
  s.actuators[0].connections.signal='P1';
  assert.match(generatePrompt(s),/アナログ出力は0〜100％/);
 });
+
+test('HC-SR04の安全条件と実際の配線をGemに渡す',()=>{
+ const s={...valid(),sensors:[makeItem('distance','d')]};
+ const p=generatePrompt(s);
+ assert.match(p,/b2ssonar/);
+ assert.match(p,/Echoの電圧変換/);
+ assert.match(p,/測定無効時の0/);
+ assert.match(p,/TRIG.*未確認/);
+ assert.doesNotMatch(p,/距離をcmで得る手順は未確認|MakeCode用/);
+ s.sensors[0].connections={trig:'P2',echo:'P0'};
+ assert.match(generatePrompt(s),/TRIG.*：P2\s+ECHO.*：P0/);
+});

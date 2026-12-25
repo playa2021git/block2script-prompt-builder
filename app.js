@@ -66,7 +66,7 @@ function renderCatalog(key,group){
   if(n){const badge=el('span','motion-quantity',String(n));badge.setAttribute('aria-hidden','true');button.append(badge);}
   tile.append(button);
   if(!d.builtIn){
-   const notice=d.status==='unverified'?'B2Sで距離を得る手順は未確認':'配線・電源を先生と確認';
+   const notice=d.id==='distance'?'5V版はEchoの電圧変換が必要':'配線・電源を先生と確認';
    tile.append(el('p','tile-warning',notice));
   }
   const guide=el('a','tile-guide','装置ガイドで詳しく見る ↗');

@@ -143,7 +143,7 @@ try{
  await go(page,2);await page.locator('#sensor-catalog button[data-device-id=soil]').click();let extra=page.locator('#sensor-list .device-item').last();await extra.locator('select').selectOption('P1');await go(page,6);await page.locator('#generate').click();assert.match(await page.locator('#validation').textContent(),/P1.*重複/);
  await go(page,2);await extra.getByRole('button',{name:/削除/}).click();assert.equal(await page.locator('#sensor-list .device-item').count(),2);
  await go(page,2);await page.locator('#sensor-catalog button[data-device-id=distance]').click();extra=page.locator('#sensor-list .device-item').last();assert.equal(await extra.locator('select').count(),2);await extra.locator('select').nth(0).selectOption('P0');await extra.locator('select').nth(1).selectOption('P2');
- await go(page,6);await page.locator('#generate').click();assert.match(await page.locator('#validation').textContent(),/距離をcmで得る手順は未確認/);
+ await go(page,6);await page.locator('#generate').click();assert.match(await page.locator('#validation').textContent(),/Echoの電圧変換/);
  await go(page,1);await page.locator('#purpose').fill('<img src=x onerror=alert(1)>');await go(page,6);await page.locator('#generate').click();assert.equal(await page.locator('img[src="x"]').count(),0);assert.ok((await page.locator('#prompt').inputValue()).includes('<img src=x onerror=alert(1)>'));
  // Deleting all text must leave the editable result visible.
  const beforeClear=await page.locator('#prompt').inputValue();await go(page,6);await page.locator('#prompt').fill('');assert.equal(await page.locator('#result').isVisible(),true);assert.equal(await page.locator('#copy').isDisabled(),true);await go(page,6);await page.locator('#prompt').fill(beforeClear);

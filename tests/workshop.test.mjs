@@ -71,7 +71,7 @@ try{
  // An unverified device can be configured, but its B2S warning must remain.
  await go(2);await pick('distance').click();
  const selects=page.locator('.device-item:visible .connection-fields select');await selects.nth(0).selectOption('P0');await selects.nth(1).selectOption('P1');
- assert.match(await equip('sensors','distance').textContent(),/未確認/);
+ assert.match(await equip('sensors','distance').textContent(),/配線・電源/);
  await equip('sensors','distance').getByRole('button',{name:/外す/}).click();
  await loadImages();
  if(await page.locator('.device-item:visible .close-editor').count())await page.locator('.device-item:visible .close-editor').click();

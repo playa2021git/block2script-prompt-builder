@@ -13,7 +13,7 @@ export const DEVICES = [
  builtin('compass','コンパス／磁気','S','方角や磁気を調べる。','getCompassHeading / getMagneticForce'),
  external('pir','人感センサ HC-SR505','S','人などが動いたことを調べる。','デジタル入力',[pin('signal','信号（OUT）')],'isPinHigh'),
  external('soil','土壌水分センサ','S','土の湿り具合を数字で調べる。','アナログ入力',[pin('signal','信号（アナログ）')],'getAnalogValue',{note:'V3のアナログレベルは約0〜100。含水率とは異なるので、乾いた土と湿った土で校正する。'}),
- external('distance','超音波距離センサ HC-SR04','S','物までの距離を調べる。','TRIG・ECHOの2本',[pin('trig','TRIG（合図を送る）'),pin('echo','ECHO（反射を受け取る）')],null,{status:'unverified',support:'B2Sで距離をcmで得る手順は未確認',note:'教材のSonar拡張はMakeCode用です。Microbit Moreのパルス機能と同じものとは判断しません。電圧や接続回路も確認してください。'}),
+ external('distance','超音波距離センサ HC-SR04','S','物までの距離を調べる。','TRIG・ECHOの2本',[pin('trig','TRIG（合図を送る）'),pin('echo','ECHO（反射を受け取る）')],'b2ssonar_distance',{support:'V3標準で測距可能。5V版HC-SR04は外部5V電源・共通GND・Echoの電圧変換が必要。Echoをmicro:bitへ直結しない。',note:'V3標準の超音波距離センサ（b2ssonar）を使い、測定開始は１回。5V版は外部5V電源・共通GND・Echoの電圧変換が必要。Echoは直結禁止。測定無効時の0は距離判定に使わず、安全な動作を指定してください。'}),
  external('scale','重量センサ','S','載せたものの重さをgで調べる。','Grove・I2C（2本の通信線を使う接続）',[
  {key:'scl',label:'SCL（クロック）',kind:'fixed',value:'P19',sharing:'i2c'},
  {key:'sda',label:'SDA（データ）',kind:'fixed',value:'P20',sharing:'i2c'},
